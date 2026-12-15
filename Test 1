@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>誰是殺手 · 主持面板</title>
+<style>
+* { box-sizing: border-box; }
+:root{
+  --bg:#0f1117; --panel:#181c26; --panel2:#202634; --line:#2b3346;
+  --text:#e6eaf3; --muted:#8b95ad; --accent:#6c8cff; --accent2:#8b6cff;
+  --red:#ff5d5d; --green:#4ade80; --gold:#fbbf24; --blue:#60a5fa;
+}
+html,body{ margin:0; padding:0; }
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif;
+  background:radial-gradient(1200px 600px at 20% -10%, #1b2238 0%, #0f1117 55%);
+  color:var(--text); min-height:100vh; font-size:14px;
+}
+.hidden{ display:none !important; }
+
+/* ---------- 設置頁 ---------- */
+#setupScreen{
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+}
+.setup-card{
+  width:100%; max-width:760px; background:var(--panel);
+  border:1px solid var(--line); border-radius:20px; padding:32px;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.setup-card h1{
+  margin:0 0 4px; font-size:30px; letter-spacing:2px;
+  background:linear-gradient(90deg,#6c8cff,#b06cff,#ff6c9c);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.setup-card .sub{ color:var(--muted); margin:0 0 24px; font-size:13px; }
+.name-grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px;
+}
+.name-item{ display:flex; align-items:center; gap:8px; background:var(--panel2);
+  border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+.name-item .num{ width:22px; text-align:center; color:var(--muted); font-size:12px; }
+.name-item input{
+  flex:1; background:transparent; border:none; outline:none; color:var(--text);
+  font-size:14px; font-family:inherit;
+}
+.setup-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:24px; }
+
+/* ---------- 按鈕 ---------- */
+.btn{
+  border:1px solid var(--line); background:var(--panel2); color:var(--text);
+  padding:9px 18px; border-radius:10px; cursor:pointer; font-size:14px;
+  font-family:inherit; transition:.15s; font-weight:500;
+}
+.btn:hover:not(:disabled){ border-color:var(--accent); background:#252d40; }
+.btn:disabled{ opacity:.35; cursor:not-allowed; }
+.btn.primary{
+  background:linear-gradient(135deg,#5b7cff,#8b5bff); border-color:transparent;
+  color:#fff; box-shadow:0 6px 18px rgba(108,140,255,.3);
+}
+.btn.primary:hover:not(:disabled){ filter:brightness(1.12); }
+.btn.danger{ background:#3a1f24; border-color:#5c2c34; color:#ff8f8f; }
+.btn.danger:hover:not(:disabled){ background:#4a262d; }
+.btn.ghost{ background:transparent; }
+.btn.small{ padding:5px 12px; font-size:12px; }
+.btn.big{ padding:12px 28px; font-size:15px; }
+
+/* ---------- 主界面 ---------- */
+.topbar{
+  height:60px; display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; border-bottom:1px solid var(--line);
+  background:rgba(24,28,38,.85); backdrop-filter:blur(10px);
+  position:sticky; top:0; z-index:20;
+}
+.brand{ font-weight:800; letter-spacing:3px; font-size:16px;
+  background:linear-gradient(90deg,#6c8cff,#c06cff);
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.round-info{ display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; }
+.round-info .dot{ color:var(--muted); }
+#phaseLabel{ color:var(--gold); }
+#aliveLabel{ color:var(--muted); font-weight:400; font-size:13px; }
+.top-actions{ display:flex; gap:8px; }
+
+.layout{
+  display:grid; grid-template-columns:250px minmax(0,1fr) 300px;
+  gap:14px; padding:14px; align-items:start;
+}
+@media (max-width:1100px){
+  .layout{ grid-template-columns:1fr; }
+}
+
+.side-panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:14px; max-height:calc(100vh - 100px); overflow-y:auto;
+}
+.side-panel h2{
+  margin:0 0 12px; font-size:12px; text-transform:uppercase; letter-spacing:2px;
+  color:var(--muted); font-weight:600;
+}
+
+/* 玩家列表 */
+.players-list{ display:flex; flex-direction:column; gap:6px; }
+.player-row{
+  display:flex; align-items:center; gap:8px; padding:8px 10px;
+  background:var(--panel2); border-radius:9px; border:1px solid transparent;
+  font-size:13px;
+}
+.player-row.status-dead{ opacity:.45; text-decoration:line-through; }
+.player-row.status-exiled{ opacity:.45; }
+.player-row.speaking{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+.p-num{ width:20px; color:var(--muted); font-size:11px; text-align:center; }
+.p-name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p-role{ font-size:11px; padding:2px 7px; border-radius:6px; font-weight:600; }
+.p-role.role-killer{ background:#3a1f24; color:#ff8f8f; }
+.p-role.role-town{ background:#1f2f3a; color:#7fd1ff; }
+.p-status{ font-size:10px; color:var(--red); }
+
+/* 主面板 */
+.main-panel{ min-height:400px; }
+.action-panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:20px; min-height:400px;
+}
+
+/* 步驟條 */
+.step-bar{
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--line);
+}
+.step-chip{
+  padding:5px 14px; border-radius:20px; font-size:12px; font-weight:600;
+  background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+}
+.step-chip.active{
+  background:linear-gradient(135deg,#5b7cff,#8b5bff); color:#fff; border-color:transparent;
+  box-shadow:0 4px 12px rgba(108,140,255,.35);
+}
+.step-chip.done{ background:#1e3a2a; color:#4ade80; border-color:#2a5138; }
+.step-bar .arrow{ color:var(--muted); font-size:11px; }
+
+/* 區塊 */
+.block{ margin-bottom:22px; }
+.block h3{
+  margin:0 0 10px; font-size:14px; font-weight:700;
+  display:flex; align-items:center; gap:8px;
+}
+.block h3::before{
+  content:''; width:3px; height:14px; border-radius:2px;
+  background:linear-gradient(180deg,#6c8cff,#b06cff);
+}
+.step-body h3{ margin:0 0 8px; font-size:16px; }
+.step-body h4{ margin:14px 0 8px; font-size:13px; color:var(--muted); font-weight:600; }
+.hint{ color:var(--muted); font-size:12px; margin:0 0 12px; line-height:1.6; }
+
+/* 選項按鈕 */
+.choices{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.choice{
+  padding:8px 16px; border-radius:9px; border:1px solid var(--line);
+  background:var(--panel2); color:var(--text); cursor:pointer; font-size:13px;
+  font-family:inherit; transition:.15s;
+}
+.choice:hover:not(:disabled){ border-color:var(--accent); background:#252d40; }
+.choice.selected{
+  background:linear-gradient(135deg,#5b7cff,#8b5bff); border-color:transparent;
+  color:#fff; font-weight:600; box-shadow:0 4px 12px rgba(108,140,255,.3);
+}
+.choice.no-kill.selected{ background:linear-gradient(135deg,#4b5563,#374151); box-shadow:none; }
+.choice:disabled{ opacity:.3; cursor:not-allowed; }
+
+.step-actions{ display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+
+/* 結果框 */
+.result-box{
+  background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--accent);
+  border-radius:9px; padding:12px 14px; margin:12px 0; font-size:13px; line-height:1.8;
+}
+.result-box.bad{ border-left-color:var(--red); color:#ff9d9d; }
+.result-box.good{ border-left-color:var(--green); color:#8ff0b0; }
+
+.summary-list{
+  display:grid; gap:8px; margin-bottom:14px;
+}
+.summary-list > div{
+  display:flex; justify-content:space-between; padding:9px 14px;
+  background:var(--panel2); border-radius:9px; font-size:13px;
+}
+.summary-list span{ color:var(--muted); }
+.summary-list b{ font-weight:600; }
+
+/* 計時器 */
+.timer-list{ display:flex; flex-direction:column; gap:6px; }
+.timer-row{
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:var(--panel2); border-radius:9px; border:1px solid transparent;
+}
+.timer-row.running{ border-color:var(--gold); background:#2a2418; }
+.t-name{ flex:1; font-size:13px; }
+.t-time{ font-variant-numeric:tabular-nums; font-weight:700; font-size:14px; color:var(--gold); min-width:52px; text-align:right; }
+
+/* 投票 */
+.vote-row{
+  display:flex; align-items:center; gap:10px; padding:7px 12px;
+  background:var(--panel2); border-radius:9px; margin-bottom:6px;
+}
+.v-name{ flex:1; font-size:13px; }
+.vote-row select{
+  background:var(--panel); border:1px solid var(--line); color:var(--text);
+  border-radius:8px; padding:6px 10px; font-size:13px; font-family:inherit;
+  outline:none; min-width:120px;
+}
+.vote-row select:focus{ border-color:var(--accent); }
+
+.tally-list{ display:flex; flex-direction:column; gap:8px; }
+.tally-row{ display:flex; align-items:center; gap:10px; font-size:13px; }
+.tally-row > span:first-child{ width:80px; flex-shrink:0; }
+.tally-bar{
+  flex:1; height:8px; background:#2a3142; border-radius:4px; overflow:hidden;
+}
+.tally-bar i{
+  display:block; height:100%; border-radius:4px;
+  background:linear-gradient(90deg,#6c8cff,#b06cff);
+  transition:width .4s;
+}
+.tally-num{ width:60px; text-align:right; font-weight:700; color:var(--gold); }
+.verdict{ margin:14px 0; font-size:14px; }
+.verdict b{ color:var(--gold); }
+
+/* 特殊行動 */
+.special-buttons{ display:flex; gap:10px; flex-wrap:wrap; }
+.special-box{
+  background:#2a2418; border:1px solid #5c4a1f; border-radius:10px;
+  padding:14px; margin-bottom:12px;
+}
+.special-box h4{ margin:0 0 8px; font-size:13px; color:var(--gold); }
+
+/* 日誌 */
+.log-list{ display:flex; flex-direction:column; gap:6px; }
+.log-item{
+  font-size:12px; line-height:1.6; padding:7px 10px;
+  background:var(--panel2); border-radius:8px;
+  display:flex; gap:8px;
+}
+.log-t{ color:var(--muted); font-size:10px; flex-shrink:0; padding-top:2px; font-variant-numeric:tabular-nums; }
+
+/* 結束畫面 */
+.game-over{ text-align:center; padding:40px 20px; }
+.game-over h2{
+  font-size:32px; margin:0 0 10px; letter-spacing:4px;
+}
+.game-over.town h2{ color:var(--green); }
+.game-over.killer h2{ color:var(--red); }
+.game-over p{ color:var(--muted); margin:0 0 24px; }
+.reveal{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; text-align:left; }
+.reveal-item{
+  background:var(--panel2); border-radius:9px; padding:10px 12px; font-size:13px;
+  display:flex; justify-content:space-between; gap:8px;
+}
+.reveal-item .r-role{ font-weight:700; }
+.reveal-item .r-role.killer{ color:var(--red); }
+.reveal-item .r-role.town{ color:var(--blue); }
+
+/* 捲軸 */
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background:#2b3346; border-radius:4px; }
+::-webkit-scrollbar-thumb:hover{ background:#3d4860; }
+</style>
+</head>
+<body>
+
+<!-- ========== 設置頁 ========== -->
+<div id="setupScreen">
+  <div class="setup-card">
+    <h1>誰是殺手</h1>
+    <p class="sub">11 人局 · 主持面板 · 輸入玩家名稱後開始遊戲</p>
+    <div id="nameGrid" class="name-grid"></div>
+    <div class="setup-actions">
+      <button class="btn ghost" id="resetNamesBtn">重設名稱</button>
+      <button class="btn primary" id="startBtn">開始遊戲</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 遊戲頁 ========== -->
+<div id="gameScreen" class="hidden">
+  <header class="topbar">
+    <div class="brand">誰是殺手</div>
+    <div class="round-info">
+      <span id="roundLabel">第 1 輪</span>
+      <span class="dot">·</span>
+      <span id="phaseLabel">早上</span>
+      <span class="dot">·</span>
+      <span id="aliveLabel">存活 11 / 11</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost small" id="toggleRoleBtn">隱藏身份</button>
+      <button class="btn ghost small" id="restartBtn">重新開始</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="side-panel">
+      <h2>玩家</h2>
+      <div id="playersList" class="players-list"></div>
+    </aside>
+
+    <section class="main-panel">
+      <div id="actionPanel" class="action-panel"></div>
+    </section>
+
+    <aside class="side-panel">
+      <h2>事件記錄</h2>
+      <div id="logList" class="log-list"></div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   常量
+============================================================ */
+const ROLES = {
+  killerLeader: { name:'殺手領袖', team:'killer' },
+  killer:       { name:'殺手',     team:'killer' },
+  mayor:        { name:'市長',     team:'town'   },
+  sheriff:      { name:'警長',     team:'town'   },
+  detective:    { name:'偵探',     team:'town'   },
+  doctor:       { name:'醫生',     team:'town'   },
+  athlete:      { name:'運動員',   team:'town'   },
+  guest:        { name:'客人',     team:'town'   },
+};
+
+const ROLE_DECK = [
+  'killerLeader','killer','killer',
+  'mayor','sheriff','detective','doctor','athlete',
+  'guest','guest','guest'
+];
+
+const NIGHT_LABEL = {
+  mayor:'市長', killer:'殺手', detective:'偵探', doctor:'醫生', resolve:'結算'
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* ============================================================
+   全局狀態
+============================================================ */
+let G = null;
+
+/* ============================================================
+   設置頁
+============================================================ */
+function initSetup(){
+  const grid = $('#nameGrid');
+  grid.innerHTML = Array.from({length:11}, (_,i) => `
+    <div class="name-item">
+      <span class="num">${i+1}</span>
+      <input id="name${i}" type="text" value="玩家${i+1}" maxlength="12">
+    </div>
+  `).join('');
+}
+
+$('#resetNamesBtn').addEventListener('click', () => {
+  for (let i=0;i<11;i++) document.getElementById('name'+i).value = '玩家'+(i+1);
+});
+
+$('#startBtn').addEventListener('click', startGame);
+
+/* ============================================================
+   開始遊戲
+============================================================ */
+function startGame(){
+  const names = [];
+  for (let i=0;i<11;i++){
+    const v = document.getElementById('name'+i).value.trim();
+    names.push(v || ('玩家'+(i+1)));
+  }
+  const deck = shuffle(ROLE_DECK.slice());
+
+  G = {
+    round: 1,
+    phase: 'morning',           // morning | night
+    nightStep: null,
+    players: names.map((name,i) => ({
+      id: i, name, role: deck[i],
+      status: 'alive',          // alive | dead | exiled
+      speakTime: 0,             // 秒
+      gun: deck[i] === 'sheriff',
+    })),
+    log: [],
+    hideRoles: false,
+
+    /* 夜晚 */
+    mayorDecoy: null,           // 市長替身 id
+    mayorDecoyChosen: false,
+    killerTarget: null,         // 殺手目標 id（null = 不殺）
+    killerDecided: false,
+    detectiveTarget: null,
+    detectiveResult: null,
+    doctorAction: null,         // heal | autopsy | none
+    doctorTarget: null,
+    doctorHealUsed: false,
+    doctorAutopsyTarget: null,
+    doctorAutopsyResult: null,
+    nightOutcome: null,
+
+    /* 早上 */
+    timerId: null,
+    timerStart: null,
+    votes: {},
+    voteResult: null,
+    pkMode: false,
+    pkCandidates: [],
+
+    /* 特殊 */
+    killerLeaderUsed: false,
+    gunAmmo: 3,
+    gunHolder: deck.indexOf('sheriff'),
+    pendingGunTransfer: false,
+    specialMode: null,
+    gameOver: null,
+  };
+
+  $('#setupScreen').classList.add('hidden');
+  $('#gameScreen').classList.remove('hidden');
+
+  addLog('遊戲開始，身份已分配。');
+  addLog(`—— 第 1 輪 早上 ——`);
+  render();
+}
+
+$('#restartBtn').addEventListener('click', () => {
+  if (!confirm('確定要重新開始嗎？目前進度將遺失。')) return;
+  G = null;
+  $('#gameScreen').classList.add('hidden');
+  $('#setupScreen').classList.remove('hidden');
+});
+
+$('#toggleRoleBtn').addEventListener('click', () => {
+  if (!G) return;
+  G.hideRoles = !G.hideRoles;
+  $('#toggleRoleBtn').textContent = G.hideRoles ? '顯示身份' : '隱藏身份';
+  renderPlayers();
+});
+
+/* ============================================================
+   工具
+============================================================ */
+function alivePlayers(){ return G.players.filter(p => p.status === 'alive'); }
+function deadPlayers(){ return G.players.filter(p => p.status === 'dead'); }
+
+function addLog(text){
+  if (!G) return;
+  const t = new Date().toLocaleTimeString('zh-HK', {hour12:false});
+  G.log.unshift({ t, text });
+  if (G.log.length > 200) G.log.pop();
+  renderLog();
+}
+
+function renderLog(){
+  const el = $('#logList');
+  if (!el || !G) return;
+  el.innerHTML = G.log.map(l =>
+    `<div class="log-item"><span class="log-t">${l.t}</span><span>${esc(l.text)}</span></div>`
+  ).join('');
+}
+
+/* ============================================================
+   渲染
+============================================================ */
+function render(){
+  if (!G) return;
+  renderHeader();
+  renderPlayers();
+  renderAction();
+  renderLog();
+}
+
+function renderHeader(){
+  $('#roundLabel').textContent = `第 ${G.round} 輪`;
+  $('#phaseLabel').textContent = G.phase === 'morning' ? '早上' : '晚上';
+  $('#phaseLabel').style.color = G.phase === 'morning' ? 'var(--gold)' : 'var(--accent2)';
+  const alive = alivePlayers().length;
+  $('#aliveLabel').textContent = `存活 ${alive} / 11`;
+}
+
+function renderPlayers(){
+  const el = $('#playersList');
+  el.innerHTML = G.players.map(p => {
+    const role = ROLES[p.role];
+    const roleText = G.hideRoles ? '？？？' : role.name;
+    const st = p.status === 'dead' ? '被殺害' : (p.status === 'exiled' ? '已逐出' : '');
+    return `
+      <div class="player-row status-${p.status} ${p.id === G.timerId ? 'speaking' : ''}">
+        <span class="p-num">${p.id+1}</span>
+        <span class="p-name">${esc(p.name)}</span>
+        <span class="p-role role-${role.team}">${roleText}</span>
+        ${st ? `<span class="p-status">${st}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAction(){
+  const el = $('#actionPanel');
+  if (G.gameOver){ el.innerHTML = renderGameOver(); return; }
+  el.innerHTML = G.phase === 'night' ? renderNight() : renderMorning();
+}
+
+/* ============================================================
+   夜晚
+============================================================ */
+function nightSteps(){
+  const steps = [];
+  const mayor = G.players.find(p => p.role === 'mayor');
+  if (G.round === 1 && mayor && mayor.status === 'alive') steps.push('mayor');
+  steps.push('killer', 'detective', 'doctor', 'resolve');
+  return steps;
+}
+
+function enterNight(){
+  G.phase = 'night';
+  G.killerTarget = null;
+  G.killerDecided = false;
+  G.detectiveTarget = null;
+  G.detectiveResult = null;
+  G.doctorAction = null;
+  G.doctorTarget = null;
+  G.doctorAutopsyTarget = null;
+  G.doctorAutopsyResult = null;
+  G.nightOutcome = null;
+  G.specialMode = null;
+  const steps = nightSteps();
+  G.nightStep = steps[0];
+  addLog(`—— 第 ${G.round} 輪 晚上 ——`);
+  render();
+}
+
+function renderNight(){
+  const steps = nightSteps();
+  const cur = G.nightStep;
+  const idx = steps.indexOf(cur);
+
+  let html = `<div class="step-bar">`;
+  steps.forEach((s,i) => {
+    html += `<span class="step-chip ${i===idx?'active':''} ${i<idx?'done':''}">${NIGHT_LABEL[s]}</span>`;
+    if (i < steps.length-1) html += `<span class="arrow">▸</span>`;
+  });
+  html += `</div>`;
+
+  if (cur === 'mayor')          html += renderMayorStep();
+  else if (cur === 'killer')    html += renderKillerStep();
+  else if (cur === 'detective') html += renderDetectiveStep();
+  else if (cur === 'doctor')    html += renderDoctorStep();
+  else if (cur === 'resolve')   html += renderResolveStep();
+
+  return html;
+}
+
+function renderMayorStep(){
+  const mayor = G.players.find(p => p.role === 'mayor');
+  const cands = alivePlayers().filter(p => p.id !== mayor.id);
+  return `
+    <div class="step-body">
+      <h3>市長：選擇替死替身</h3>
+      <p class="hint">第一晚限定。當市長被殺手夜間選為殺害目標時，由替身代替市長被殺害。替身不能是市長自己。</p>
+      <div class="choices">
+        ${cands.map(p => `<button class="choice ${G.mayorDecoy===p.id?'selected':''}" data-action="pickMayorDecoy" data-id="${p.id}">${esc(p.name)}</button>`).join('')}
+      </div>
+      <div class="step-actions">
+        <button class="btn ghost" data-action="skipMayor">不設替身</button>
+        <button class="btn primary" data-action="confirmMayor" ${G.mayorDecoy===null?'disabled':''}>確認替身</button>
+      </div>
+  
