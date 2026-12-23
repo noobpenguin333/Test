@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>誰是殺手·11人局</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:12px/1.5 system-ui,sans-serif;background:#f2efe7;color:#222;transition:.3s}
+body.n{background:#080c18;color:#e7ecff}
+.bar{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#fff;border-bottom:1px solid #ccc;position:sticky;top:0;z-index:9}
+body.n .bar{background:#131a2e;border-color:#2a3557}
+.ttl{font-weight:800;font-size:15px;margin-right:auto}
+main{max-width:900px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.p{background:#fff;border:1px solid #ddd;border-radius:10px;padding:10px}
+body.n .p{background:#131a2e;border-color:#2a3557}
+h3{margin:0 0 6px;font-size:13px}
+h4{margin:10px 0 4px;font-size:12px}
+.h{font-size:11px;color:#888;margin:0 0 6px}
+button,select,input{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid #ccc;background:#faf8f3;color:#222}
+body.n button,body.n select,body.n input{background:#1a2340;color:#e7ecff;border-color:#2a3557}
+button{cursor:pointer}
+.b{background:#2d6cbf;color:#fff;border-color:#2d6cbf;font-weight:700}
+.r{background:#c0392b;color:#fff;border-color:#c0392b;font-weight:700}
+.g{background:#2e7d32;color:#fff;border-color:#2e7d32;font-weight:700}
+.sm{padding:2px 6px;font-size:11px}
+.row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.r2{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:4px;border:1px solid #ddd;border-radius:6px;margin-bottom:4px;background:#faf8f3;font-size:11px}
+body.n .r2{background:#1a2340;border-color:#2a3557}
+.bd{display:inline-block;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid #ccc}
+.k{background:#fde;color:#c0392b;border-color:#e9a}
+.c{background:#def;color:#26c;border-color:#9ae}
+.al{background:#efc;color:#283;border-color:#9c7}
+.ki{background:#fdd;color:#c00;border-color:#e99}
+.ex{background:#fed;color:#d60;border-color:#eb8}
+.gu{background:#ffd;color:#740;border-color:#db3}
+.du{background:#f5e;color:#629;border-color:#b6c}
+.tm{font-size:38px;font-weight:900;text-align:center}
+.an{border-left:4px solid #2d6cbf;background:#eef5ff;padding:8px;border-radius:6px;margin:6px 0;font-size:12px;white-space:pre-line}
+body.n .an{background:#1a2740}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px}
+.it{display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid #ddd;border-radius:6px;background:#faf8f3;font-size:11px}
+body.n .it{background:#1a2340;border-color:#2a3557}
+.it b{min-width:24px;text-align:right}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px}
+.st{display:flex;flex-direction:column;align-items:center;padding:5px 2px;border:1px solid #ccc;border-radius:8px;background:#faf8f3;cursor:pointer;font-size:11px}
+body.n .st{background:#1a2340;border-color:#2a3557}
+.st.s{background:#2d6cbf;color:#fff;border-color:#2d6cbf}
+.rule-sec{border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:8px;background:#faf8f3;font-size:12px;line-height:1.7}
+body.n .rule-sec{background:#1a2340;border-color:#2a3557}
+.rule-sec ul{margin:4px 0 0 16px;padding:0}
+#er{display:none;position:fixed;left:0;right:0;bottom:0;background:#b00;color:#fff;padding:6px;font-size:11px;z-index:99}
+</style>
+</head>
+<body>
+<div class="bar">
+<b class="ttl">🔪 誰是殺手·11人局</b>
+<button id="bh" data-a="mode" data-v="h" class="b">主持人</button>
+<button id="bp" data-a="mode" data-v="p">玩家</button>
+<button id="br" data-a="mode" data-v="r">📜 規則</button>
+<span id="ptag" class="bd c">🌙 夜晚</span>
+</div>
+<main id="app"></main>
+<div id="er"></div>
+<script>
+window.onerror=function(m,u,l){var e=document.getElementById('er');e.style.display='block';e.textContent='JS錯誤:'+m+' 行'+l;};
+
+var R={
+ kl:{n:'殺手領袖',s:'k',e:'👑',d:'每局一次：白天強行殺害一人，自身死亡。'},
+ k:{n:'殺手',s:'k',e:'🔪',d:'每晚與同伴選擇一人殺害或不殺。'},
+ m:{n:'市長',s:'c',e:'🏛️',d:'第一晚選替身；白天可打斷一次發言。'},
+ sh:{n:'警長',s:'c',e:'🔫',d:'白天開槍3發；誤殺無辜被逐出可移交手槍。'},
+ de:{n:'偵探',s:'c',e:'🔍',d:'每晚查一人好壞(選定鎖定)。'},
+ do:{n:'醫生',s:'c',e:'💉',d:'每晚用藥一次或驗屍被殺者。'},
+ at:{n:'運動員',s:'c',e:'🏃',d:'夜間被殺擲幣：字免死，公死亡。'},
+ gu:{n:'客人',s:'c',e:'🧳',d:'無技能。'}
+};
+var DK=['kl','k','k','m','sh','de','do','at','gu','gu','gu'];
+
+function NS(){
+ var p=[];for(var i=1;i<=11;i++)p.push({id:i,n:'玩家'+i,r:null,al:1,s:'al'});
+ return {mode:'h',ph:'n',deal:'r',sel:0,d:1,p:p,nr:0,dr:0,md:0,du:0,lu:0,mb:0,bul:3,go:0,gv:0,gt:0,
+ n:{k:0,de:0,dl:0,dm:'none',dt:0},v:{},w:{},pkl:null,ev:[],ann:'',vres:'',msg:'',log:[],ov:0,ovr:''};
+}
+var S=NS();
+var TT=180,TR=180,TE=0,TI=null,PT=[0,0,0,0,0,0,0,0,0,0,0];
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return (n<10?'0':'')+n;}
+function clk(s){if(s<0)s=0;return pad(Math.floor(s/60))+':'+pad(s%60);}
+function P(id){for(var i=0;i<S.p.length;i++)if(S.p[i].id===id)return S.p[i];return null;}
+function alive(){var a=[];for(var i=0;i<S.p.length;i++)if(S.p[i].al)a.push(S.p[i]);return a;}
+function killed(){var a=[];for(var i=0;i<S.p.length;i++)if(!S.p[i].al&&S.p[i].s==='ki')a.push(S.p[i]);return a;}
+function roleB(r){if(!r)return '<span class="bd">未分配</span>';var x=R[r];return '<span class="bd '+(x.s==='k'?'k':'c')+'">'+x.e+' '+x.n+'</span>';}
+function statB(p){if(p.al)return '<span class="bd al">存活</span>';if(p.s==='ki')return '<span class="bd ki">💀 被殺害</span>';return '<span class="bd ex">⛔ 被逐出</span>';}
+function gunB(p){if(S.gv&&S.go===p.id)return p.al?'<span class="bd gu">🔫 持槍者</span>':'<span class="bd gu">🔫 原持槍者(待移交)</span>';return '';}
+function dblB(p){if(S.md===p.id)return p.al?'<span class="bd du">🛡️ 市長替身</span>':'<span class="bd du">🛡️ 原替身(失效)</span>';return '';}
+function optsA(f,ex,cur){var h=f?'<option value="0">'+esc(f)+'</option>':'';var a=alive();for(var i=0;i<a.length;i++){var p=a[i];if(ex&&p.id===ex)continue;h+='<option value="'+p.id+'"'+(cur===p.id?' selected':'')+'>#'+p.id+' '+esc(p.n)+'</option>';}return h;}
+function optsK(f,cur){var a=killed();if(!a.length)return '';var h=f?'<option value="0">'+esc(f)+'</option>':'';for(var i=0;i<a.length;i++){var p=a[i];h+='<option value="'+p.id+'"'+(cur===p.id?' selected':'')+'>#'+p.id+' '+esc(p.n)+'（💀被殺害）</option>';}return h;}
+function log(t){S.log.unshift('第'+S.d+'輪：'+t);if(S.log.length>40)S.log.length=40;}
+
+function syncGun(){
+ if(S.gt)return;
+ var sh=null;for(var i=0;i<S.p.length;i++)if(S.p[i].r==='sh')sh=S.p[i];
+ if(sh&&sh.al){S.go=sh.id;S.gv=1;S.bul=3;}else{S.go=0;S.gv=0;}
+}
+function kill(id){
+ var p=P(id);if(!p||!p.al)return '';
+ p.al=0;p.s='ki';
+ var m='';
+ if(S.gv&&S.go===id){S.gv=0;S.go=0;m=' 🔫 持槍者被殺害，手槍失效。';}
+ return m;
+}
+function exile(id){
+ var p=P(id);if(!p||!p.al)return '';
+ p.al=0;p.s='ex';
+ var m='';
+ if(S.gv&&S.go===id)m=' ⛔ 持槍者被逐出，可移交手槍。';
+ return m;
+}
+function chk(){
+ if(S.ov)return;
+ var m=null,sh=null,ak=0,tk=0;
+ for(var i=0;i<S.p.length;i++){
+  var p=S.p[i];
+  if(p.r==='m')m=p;
+  if(p.r==='sh')sh=p;
+  if(p.r&&R[p.r].s==='k'){tk++;if(p.al)ak++;}
+ }
+ if(tk>0&&ak===0){S.ov='c';S.ovr='場上所有殺手已被除去。';return;}
+ if(m&&sh&&!m.al&&!sh.al){S.ov='k';S.ovr='市長與警長均已被殺害。';return;}
+ if(S.d>=5&&S.dr){
+  if(m&&m.al){S.ov='c';S.ovr='市長存活至第五輪。';}
+  else{S.ov='c';S.ovr='第5輪結束，市長方守住莊園。';}
+ }
+}
+
+function startT(){if(TI||TR<=0)return;TI=setInterval(function(){TR--;TE++;if(TR<=0)pauseT();updT();},1000);updT();}
+function pauseT(){if(TI){clearInterval(TI);TI=null;}updT();}
+function resetT(){pauseT();TR=TT;TE=0;updT();}
+function setDur(s){pauseT();TT=s;TR=s;TE=0;updT();}
+function updT(){
+ var d=document.getElementById('tDisp');
+ if(d){d.innerHTML=clk(TR)+' <span style="font-size:12px;font-weight:500">已用'+TE+'s/上限'+TT+'s</span>';d.style.color=TR<=0?'#c0392b':TR<=10?'#e67e22':'';}
+ var f=document.getElementById('tInfo');
+ if(f){var p=S.timerP?P(S.timerP):null;f.innerHTML='對象：<b>'+(p?'#'+p.id+' '+esc(p.n):'自由計時')+'</b> '+(TI?'⏱️計時中':'⏸待開始');}
+}
+function recT(){
+ pauseT();
+ var pid=S.timerP||0;
+ if(pid>0){PT[pid-1]+=TE;S.msg='✅ 已記錄 #'+pid+' '+TE+'s';}
+ else S.msg='⚠️ 自由計時未綁定玩家。';
+ TE=0;TR=TT;updT();render();
+}
+function nextT(){
+ var pid=S.timerP||0;
+ if(pid>0)PT[pid-1]+=TE;
+ pauseT();TE=0;TR=TT;
+ S.timerP=(pid<=0||pid>=11)?1:pid+1;
+ render();
+}
+function adjT(i,d){PT[i]+=d;if(PT[i]<0)PT[i]=0;render();}
+function clearT(){for(var i=0;i<11;i++)PT[i]=0;S.msg='已清空全部時間。';render();}
+function calcW(){
+ var mx=-1,mn=99999,xi=[],ni=[];
+ for(var i=0;i<11;i++){
+  var t=PT[i];
+  if(t>mx){mx=t;xi=[i];}else if(t===mx)xi.push(i);
+  if(t<mn){mn=t;ni=[i];}else if(t===mn)ni.push(i);
+ }
+ var h='<b>🏆 票重建議：</b><br>';
+ if(mx===mn)h+='⚠️ 所有時間相同('+mx+'s)，暫皆1票。';
+ else{
+  h+='最長：'+xi.map(function(i){return '#'+(i+1)+'('+PT[i]+'s)';}).join('、')+' → 1.5票';
+  if(xi.length>1)h+=' ⚠️平手依年齡大者';
+  h+='<br>最少：'+ni.map(function(i){return '#'+(i+1)+'('+PT[i]+'s)';}).join('、')+' → 0.5票';
+  if(ni.length>1)h+=' ⚠️平手依年齡大者';
+  h+='<br>其餘 → 1票';
+ }
+ S.msg=h;render();
+}
+function applyW(){
+ var mx=-1,mn=99999,xi=[],ni=[];
+ for(var i=0;i<11;i++){
+  var t=PT[i];
+  if(t>mx){mx=t;xi=[i];}else if(t===mx)xi.push(i);
+  if(t<mn){mn=t;ni=[i];}else if(t===mn)ni.push(i);
+ }
+ if(mx===mn){for(var k=0;k<11;k++)S.w[k+1]=1;S.msg='⚠️ 全部時間相同，皆設1票。';}
+ else{
+  for(var j=0;j<11;j++){
+   var v=1;if(xi.indexOf(j)!==-1)v=1.5;if(ni.indexOf(j)!==-1)v=0.5;S.w[j+1]=v;
+  }
+  S.msg='⚡ 已套用票重（最長1.5、最短0.5、其餘1）';
+ }
+ render();
+}
+
+function randDeal(){
+ var a=DK.slice();
+ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}
+ var names=[];for(var n=0;n<11;n++)names.push(S.p[n].n);
+ S=NS();
+ for(var k=0;k<11;k++){S.p[k].n=names[k];S.p[k].r=a[k];}
+ syncGun();setDur(180);log('遊戲開始！第1輪·夜晚');render();
+}
+function startFresh(){
+ var names=[],roles=[];
+ for(var i=0;i<11;i++){names.push(S.p[i].n);roles.push(S.p[i].r);}
+ S=NS();
+ for(var j=0;j<11;j++){S.p[j].n=names[j];S.p[j].r=roles[j];}
+ PT=[0,0,0,0,0,0,0,0,0,0,0];
+ syncGun();setDur(180);log('遊戲開始！第1輪·夜晚');render();
+}
+function setRole(id,v){
+ var p=P(id);if(!p)return;
+ var old=p.r;p.r=v||null;
+ if(!S.gt){
+  if(v==='sh'&&p.al){S.go=p.id;S.gv=1;S.bul=3;}
+  else if(old==='sh'&&v!=='sh'){
+   var any=false;for(var i=0;i<S.p.length;i++)if(S.p[i].r==='sh'&&S.p[i].al)any=true;
+   if(!any){S.go=0;S.gv=0;}
+  }
+ }
+ render();
+}
+
+function resNight(){
+ if(S.nr||S.ov)return;
+ var lines=[],deaths=[];
+ var t=S.n.k||0,dm=S.n.dm||'none',dt=S.n.dt||0;
+
+ if(t===0)lines.push('🔪 殺手今晚沒有殺害任何人。');
+ else if(!P(t)||!P(t).al)lines.push('⚠️ 殺手目標已出局，今晚無人死亡。');
+ else if(dm==='save'&&dt===t){S.du=1;lines.push('💉 醫生用藥成功：#'+t+' '+esc(P(t).n)+' 免於死亡！');}
+ else{
+  var pt=P(t);
+  if(pt.r==='m'&&S.md&&P(S.md)&&P(S.md).al&&S.md!==t){
+   deaths.push(S.md);
+   lines.push('🏛️ 市長替身生效：#'+S.md+' '+esc(P(S.md).n)+' 代替市長被殺害！');
+  }else if(pt.r==='at'){
+   if(Math.random()<0.5)lines.push('🏃 運動員 #'+t+' '+esc(pt.n)+' 掙扎成功(字)，免死！');
+   else{deaths.push(t);lines.push('🏃 運動員 #'+t+' '+esc(pt.n)+' 掙扎失敗(公)，被殺害。');}
+  }else deaths.push(t);
+ }
+ if(dm==='save'&&dt>0&&!S.du&&P(dt)&&P(dt).al){S.du=1;lines.push('💉 醫生對 #'+dt+' '+esc(P(dt).n)+' 使用藥物。');}
+ if(dm==='exam'&&dt>0&&P(dt)&&P(dt).r)lines.push('🩺 驗屍：#'+dt+' '+esc(P(dt).n)+' 的真實身份為 '+R[P(dt).r].e+' '+R[P(dt).r].n+'。');
+
+ for(var i=0;i<deaths.length;i++){
+  var did=deaths[i],p=P(did);
+  if(!p||!p.al)continue;
+  var ex=kill(did);
+  lines.push('💀 #'+did+' '+esc(p.n)+' 被殺害。'+ex);
+  log('#'+did+' '+p.n+' 被殺害');
+ }
+ if(!lines.length)lines.push('🌙 夜晚平安結束。');
+ S.ann='<b>🌙 第'+S.d+'輪夜晚結算</b>\n'+lines.join('\n')+'\n\n目前存活：<b>'+alive().length+' / 11</b>';
+ S.nr=1;chk();render();
+}
+
+function mayorBreak(){
+ if(S.dr||S.ov)return;
+ if(S.mb){S.ev.push('⚠️ 市長本輪已使用過打斷。');render();return;}
+ var m=null;for(var i=0;i<S.p.length;i++)if(S.p[i].r==='m'&&S.p[i].al)m=S.p[i];
+ if(!m){S.ev.push('⚠️ 沒有存活市長。');render();return;}
+ var e=document.getElementById('mTar'),pid=e?parseInt(e.value,10):0,p=pid?P(pid):null;
+ if(!p||!p.al){S.ev.push('⚠️ 請選擇存活目標。');render();return;}
+ S.mb=1;pauseT();
+ S.ev.push('🏛️ 市長打斷了 #'+pid+' '+esc(p.n)+' 的發言。');
+ log('市長打斷 #'+pid+' 發言');render();
+}
+function resetMayor(){S.mb=0;S.ev.push('已重置市長打斷。');render();}
+function strongKill(){
+ if(S.dr||S.ov)return;
+ if(S.lu){S.ev.push('⚠️ 殺手領袖強殺已使用。');render();return;}
+ var kl=null;for(var i=0;i<S.p.length;i++)if(S.p[i].r==='kl'&&S.p[i].al)kl=S.p[i];
+ if(!kl){S.ev.push('⚠️ 沒有存活殺手領袖。');render();return;}
+ var e=document.getElementById('lTar'),pid=e?parseInt(e.value,10):0,p=pid?P(pid):null;
+ if(!p||!p.al){S.ev.push('⚠️ 請選擇存活目標。');render();return;}
+ if(p.id===kl.id){S.ev.push('⚠️ 不可選領袖自己。');render();return;}
+ S.lu=1;
+ var x1=kill(p.id),x2=kill(kl.id);
+ S.ev.push('👑 殺手領袖 #'+kl.id+' 強行殺害 #'+p.id+' '+esc(p.n)+'，自身亦死亡。'+x1+x2);
+ log('殺手領袖強殺 #'+p.id+'，自身死亡');chk();render();
+}
+function shootGun(){
+ if(S.dr||S.ov)return;
+ if(!S.gv){S.ev.push('⚠️ 手槍已失效。');render();return;}
+ if(S.bul<=0){S.ev.push('⚠️ 子彈已用完。');render();return;}
+ var ow=S.go?P(S.go):null;
+ if(!ow||!ow.al){S.ev.push('⚠️ 持槍者已出局，無法開槍。');render();return;}
+ var e=document.getElementById('gTar'),pid=e?parseInt(e.value,10):0,p=pid?P(pid):null;
+ if(!p||!p.al){S.ev.push('⚠️ 請選擇存活目標。');render();return;}
+ if(p.id===ow.id){S.ev.push('⚠️ 不可對自己開槍。');render();return;}
+ S.bul--;
+ var isK=R[p.r]&&R[p.r].s==='k';
+ if(isK){
+  var x1=kill(p.id);
+  S.ev.push('🔫 #'+ow.id+' 開槍擊殺殺手 #'+p.id+' '+esc(p.n)+'（剩餘'+S.bul+'發），不會被逐出。'+x1);
+  log('警長開槍擊殺殺手 #'+p.id);
+ }else{
+  var x2=kill(p.id),x3=exile(ow.id);
+  S.ev.push('🔫 #'+ow.id+' 誤殺無辜 #'+p.id+' '+esc(p.n)+'（剩餘'+S.bul+'發），被逐出莊園，可移交手槍。'+x2+x3);
+  log('警長誤殺 #'+p.id+'，被逐出莊園');
+ }
+ chk();render();
+}
+function transferGun(){
+ if(S.ov)return;
+ if(!S.gv||!S.go){S.ev.push('⚠️ 手槍無效。');render();return;}
+ var ow=P(S.go);
+ if(!ow){S.ev.push('⚠️ 找不到原持槍者。');render();return;}
+ if(ow.al){S.ev.push('⚠️ 持槍者存活中，只有被逐出後才可移交。');render();return;}
+ if(ow.s==='ki'){S.ev.push('⚠️ 持槍者被殺害，手槍已失效，不能移交。');render();return;}
+ var e=document.getElementById('gTr'),pid=e?parseInt(e.value,10):0,p=pid?P(pid):null;
+ if(!p||!p.al){S.ev.push('⚠️ 請選擇存活的接槍者。');render();return;}
+ S.go=pid;S.gt=1;
+ S.ev.push('🔁 手槍已移交給 #'+pid+' '+esc(p.n)+'。');
+ log('手槍移交給 #'+pid+' '+p.n);render();
+}
+
+function settleDay(){
+ if(S.dr||S.ov)return;
+ var a=alive(),cnt={},lines=[],mx=0;
+ for(var i=0;i<a.length;i++){
+  var v=a[i],tid=S.v[v.id]||0;
+  if(!tid)continue;
+  var t=P(tid);
+  if(!t||!t.al)continue;
+  if(S.pkl&&S.pkl.indexOf(tid)===-1)continue;
+  var wt=(S.w[v.id]!==undefined&&S.w[v.id]!==null)?S.w[v.id]:1;
+  cnt[tid]=(cnt[tid]||0)+wt;
+  if(cnt[tid]>mx)mx=cnt[tid];
+  lines.push('#'+v.id+' '+esc(v.n)+' → #'+tid+' '+esc(t.n)+'（×'+wt+'票）');
+ }
+ var tie=[];
+ for(var k in cnt)if(cnt.hasOwnProperty(k)&&cnt[k]===mx)tie.push(parseInt(k,10));
+ var html='<b>📋 本次票型</b>\n'+(lines.length?lines.join('\n'):'沒有人投票。');
+ html+='\n\n<b>📊 得票統計</b>\n';
+ var keys=Object.keys(cnt);
+ if(!keys.length)html+='（無有效票）';
+ else for(var j=0;j<keys.length;j++){var tp=P(parseInt(keys[j],10));html+='#'+keys[j]+' '+esc(tp?tp.n:'')+'：<b>'+cnt[keys[j]]+'票</b>\n';}
+ S.vres=html;
+
+ if(tie.length===0){S.dr=1;S.ann=html+'\n🗳️ 沒有人投票，本輪無人被逐出。';log('無人投票，無人出局');chk();render();return;}
+ if(tie.length>1){
+  if(!S.pkl){
+   S.pkl=tie;S.v={};S.w={};
+   var ns=[];for(var x=0;x<tie.length;x++){var np=P(tie[x]);ns.push('#'+tie[x]+' '+esc(np?np.n:''));}
+   S.ann=html+'\n\n⚖️ 平票：'+ns.join('、')+' → 進入 PK 重新投票（只可投平票者）。';
+   log('平票進入PK：'+ns.join('、'));render();return;
+  }else{
+   S.dr=1;S.pkl=null;
+   var ns2=[];for(var y=0;y<tie.length;y++){var np2=P(tie[y]);ns2.push('#'+tie[y]+' '+esc(np2?np2.n:''));}
+   S.ann=html+'\n\n⚖️ PK 再次平票：'+ns2.join('、')+'，本輪無人被逐出。';
+   log('PK再次平票，無人出局');chk();render();return;
+  }
+ }
+ var top=tie[0],tp2=P(top),ex=exile(top);
+ S.dr=1;S.pkl=null;
+ S.ann=html+'\n\n⛔ 最高票 #'+top+' '+esc(tp2?tp2.n:'')+'（'+mx+'票）自動被逐出莊園！'+ex+'\n目前存活：<b>'+alive().length+' / 11</b>';
+ log('#'+top+' 被逐出莊園（'+mx+'票）');chk();render();
+}
+function resetVote(){
+ if(S.dr)return;
+ S.v={};S.w={};S.pkl=null;S.vres='🔄 已重置票數與票重。';S.ann='';render();
+}
+function pkNoExile(){
+ if(S.dr||!S.pkl)return;
+ S.dr=1;S.pkl=null;
+ S.ann=(S.vres||'')+'\n⚖️ 主持人選擇：本輪平票不逐出。';
+ log('平票不逐出');chk();render();
+}
+
+function toDay(){
+ if(S.ov)return;
+ S.ph='d';S.dr=0;S.nr=0;S.mb=0;
+ S.v={};S.w={};S.pkl=null;S.ev=[];S.ann='';S.vres='';
+ setDur(60);log('進入第'+S.d+'輪白天');render();
+}
+function toNight(){
+ if(S.ov)return;
+ S.d++;S.ph='n';S.nr=0;
+ S.n={k:0,de:0,dl:0,dm:'none',dt:0};
+ S.ann='';S.pkl=null;S.ev=[];
+ setDur(180);log('進入第'+S.d+'輪夜晚');render();
+}
+function restart(){S=NS();PT=[0,0,0,0,0,0,0,0,0,0,0];setDur(180);log('重新開始（第1輪夜晚）。');render();}
+
+function renderRules(){
+ var h='<div class="p"><h3>📜 遊戲規則一覽</h3>'+
+ '<div class="rule-sec"><b>一、身份配置（共11人）</b>'+
+ '<ul><li><b>殺手方（3名）</b>：殺手領袖×1、殺手×2</li>'+
+ '<li><b>市長方（8名）</b>：市長×1、警長×1、偵探×1、醫生×1、運動員×1、客人×3</li></ul></div>'+
+
+ '<div class="rule-sec"><b>二、勝負條件</b>'+
+ '<ul><li><b>殺手方勝利</b>：殺害市長和警長。</li>'+
+ '<li><b>市長方勝利</b>：除去場上所有殺手；或市長存活至第五輪。</li></ul></div>'+
+
+ '<div class="rule-sec"><b>三、角色技能</b>'+
+ '<ul>'+
+ '<li>👑 <b>殺手領袖</b>：每局一次，白天公開階段強行殺害一人，之後自身死亡。</li>'+
+ '<li>🔪 <b>殺手</b>：夜晚與同伴共同選擇一名玩家殺害，或不殺。</li>'+
+ '<li>🏛️ <b>市長</b>：第一晚選一名玩家作為替死替身；每個白天可打斷一名玩家發言一次。</li>'+
+ '<li>🔫 <b>警長</b>：白天可開槍，共3發。擊中殺手無事；誤殺無辜者被逐出莊園。被逐出時可移交手槍；若被殺害手槍失效。</li>'+
+ '<li>🔍 <b>偵探</b>：每晚查看一名玩家身份好壞（殺手顯示壞人，其餘好人）。</li>'+
+ '<li>💉 <b>醫生</b>：每晚可選擇用藥救一人（全局限一次）或查驗一名被殺害死者的真實身份。</li>'+
+ '<li>🏃 <b>運動員</b>：被殺手夜間選為目標時掙扎，擲硬幣正面（字）成功免死，反面（公）死亡。只對夜間擊殺生效。</li>'+
+ '<li>🧳 <b>客人</b>：無技能。</li></ul></div>'+
+
+ '<div class="rule-sec"><b>四、玩法與流程</b>'+
+ '<ul>'+
+ '<li><b>遊戲分作5輪，每輪先進行晚上階段，再進行早上（白天）階段；舉手代表投票。</b></li>'+
+ '<li>每名玩家白天最多1分鐘發言（最少20秒），夜晚階段3分鐘。</li>'+
+ '<li>發言須包含「懷疑誰／信誰／觀察到甚麼／昨晚做了甚麼」之一。</li>'+
+ '<li>白天發言最長者票重視作1.5票；最短者視作0.5票；平手時以年齡較大者為準。</li>'+
+ '<li>質詢環節：每輪每人可指定一名玩家回答一個問題，被質詢者必須回應。</li>'+
+ '<li>晚間行動順序：市長 → 殺手 → 偵探 → 醫生。</li>'+
+ '<li>白天投票可投自己；殺手可自刀／互投。最高票者逐出；平票進行PK（30秒發言）重投，再平票則該輪不逐出。</li></ul></div>'+
+
+ '<div class="rule-sec"><b>五、用語</b>'+
+ '<ul>'+
+ '<li><b>逐出莊園</b>：被票決或技能後果強制離開，不算被殺害。</li>'+
+ '<li><b>殺害</b>：夜間擊殺、殺手領袖強殺、警長槍殺等使玩家死亡。</li>'+
+ '<li><b>遺言</b>：被殺害或被逐出者須留一句遺言，指出最懷疑的人及理由。</li></ul></div>'+
+
+ '<div class="rule-sec"><b>六、其他玩家規則</b>'+
+ '<ul>'+
+ '<li>禁止場外發言與偷窺；晚上閉眼伏桌直至裁判指令。</li>'+
+ '<li>除市長外，他人發言期間不得打斷。</li>'+
+ '<li>避免人身攻擊、侮辱性字眼或冒犯性言論。</li>'+
+ '<li>遊戲內一切解釋權歸裁判（主持人）所有。</li></ul></div>'+
+ '</div>';
+ return h;
+}
+
+function renderHost(){
+ var h='';
+ if(S.ov){
+  h+='<div class="p"><h2>'+(S.ov==='k'?'🔪 殺手方勝利':'🏛️ 市長方勝利')+'</h2><p>'+esc(S.ovr)+'</p>';
+  for(var i=0;i<S.p.length;i++)h+='<div>#'+S.p[i].id+' '+esc(S.p[i].n)+' '+roleB(S.p[i].r)+' '+statB(S.p[i])+'</div>';
+  h+='<button class="b" data-a="restart" style="margin-top:8px">🔄 重新開始</button></div>';
+  return h;
+ }
+ h+='<div class="p"><div class="row" style="justify-content:space-between">'+
+ '<b>第'+S.d+'輪 · '+(S.ph==='n'?'🌙 夜晚':'☀️ 白天')+'</b>　存活：'+alive().length+'/11'+
+ '<div class="row">'+
+ (S.ph==='n'&&S.nr?'<button class="g" data-a="toDay">☀️ 進入白天（第'+S.d+'輪）</button>':'')+
+ (S.ph==='d'&&S.dr&&S.d<5?'<button class="b" data-a="toNight">🌙 進入夜晚（第'+(S.d+1)+'輪）</button>':'')+
+ '</div></div></div>';
+
+ if(!S.dr&&!S.nr){
+  h+='<div class="p"><h3>⏱️ 發言計時器</h3><div class="tm" id="tDisp">'+clk(TR)+'</div>'+
+  '<div class="row" style="justify-content:center">'+
+  '<button class="b" data-a="tStart">▶ 開始</button>'+
+  '<button data-a="tPause">⏸ 暫停</button>'+
+  '<button data-a="tReset">🔄 重置</button>'+
+  '<button class="r" data-a="tRec">⏹ 結束並記錄</button></div>'+
+  '<div class="row" style="justify-content:center;margin-top:5px">'+
+  '<button class="sm" data-a="tSet" data-v="20">20秒</button>'+
+  '<button class="sm" data-a="tSet" data-v="60">60秒(白天)</button>'+
+  '<button class="sm" data-a="tSet" data-v="180">180秒(晚上)</button>'+
+  '<input id="tCus" type="number" value="'+TT+'" style="width:55px"><button class="sm" data-a="tCus">自訂</button></div>'+
+  '<div class="row" style="justify-content:center;margin-top:5px"><span>發言對象：</span><select id="tPl">'+
+  '<option value="0"'+(S.timerP===0?' selected':'')+'>自由計時</option>';
+  for(var tp=0;tp<S.p.length;tp++){
+   var pl=S.p[tp];
+   h+='<option value="'+pl.id+'"'+(S.timerP===pl.id?' selected':'')+'>#'+pl.id+' '+esc(pl.n)+(pl.al?'':'（出局）')+'</option>';
+  }
+  h+='</select><button class="sm" data-a="tNext">⏭ 記錄並換下一位</button></div>'+
+  '<div id="tInfo" style="text-align:center;font-size:11px;color:#888;margin-top:4px"></div>'+
+  '<div class="grid" style="margin-top:6px">';
+  for(var ti=0;ti<11;ti++){
+   var pp=S.p[ti];
+   h+='<div class="it"><span>#'+pp.id+' '+esc(pp.n)+(pp.al?'':'（出局）')+'</span>'+
+   '<button class="sm" data-a="adj" data-i="'+ti+'" data-v="-10">-10</button><b>'+PT[ti]+'s</b>'+
+   '<button class="sm" data-a="adj" data-i="'+ti+'" data-v="10">+10</button></div>';
+  }
+  h+='</div><div class="row" style="margin-top:6px">'+
+  '<button class="b sm" data-a="wCalc">🏆 計算票重建議</button>'+
+  '<button class="sm" data-a="wApply">⚡ 套用到投票</button>'+
+  '<button class="r sm" data-a="wClear">🧹 清空時間</button></div>'+
+  '<div style="margin-top:4px;font-size:11px">'+S.msg+'</div></div>';
+ }
+
+ h+='<div class="p"><h3>🎲 身份分配與玩家狀態</h3>'+
+ '<p class="h">每輪先夜晚、再白天。配置：殺手領袖×1、殺手×2、市長×1、警長×1、偵探×1、醫生×1、運動員×1、客人×3</p>'+
+ '<div class="row" style="margin-bottom:6px">'+
+ '<button class="'+(S.deal==='r'?'b':'')+'" data-a="deal" data-v="r">🎲 隨機模式</button>'+
+ '<button class="'+(S.deal==='m'?'b':'')+'" data-a="deal" data-v="m">✍️ 手動模式</button>'+
+ '<button class="b" data-a="randDeal">🎲 洗牌重新分配</button>'+
+ '<button class="g" data-a="startFresh">▶️ 套用目前身份並重置</button></div>';
+ for(var j=0;j<S.p.length;j++){
+  var pl2=S.p[j],rc='';
+  if(S.deal==='m'){
+   var os='<option value="">未分配</option>';
+   for(var rk in R){if(!R.hasOwnProperty(rk))continue;os+='<option value="'+rk+'"'+(pl2.r===rk?' selected':'')+'>'+R[rk].e+' '+R[rk].n+'</option>';}
+   rc='<select data-role="'+pl2.id+'">'+os+'</select>'+roleB(pl2.r);
+  }else rc=roleB(pl2.r);
+  h+='<div class="r2"><b>#'+pl2.id+'</b><input value="'+esc(pl2.n)+'" data-name="'+pl2.id+'" style="width:68px">'+
+  rc+' '+statB(pl2)+' '+gunB(pl2)+' '+dblB(pl2)+
+  '<span style="margin-left:auto" class="row">';
+  if(pl2.al&&!S.dr&&!S.nr)h+='<button class="sm r" data-a="kill" data-v="'+pl2.id+'">💀殺</button><button class="sm" data-a="exile" data-v="'+pl2.id+'">⛔逐出</button>';
+  else if(!pl2.al)h+='<button class="sm" data-a="revive" data-v="'+pl2.id+'">↩️復活</button>';
+  h+='</span></div>';
+ }
+ h+='</div>';
+
+ if(S.ph==='n'){
+  if(S.nr){
+   h+='<div class="p"><div class="an">'+S.ann+'</div>'+
+   '<button class="g" data-a="toDay">☀️ 進入白天（第'+S.d+'輪）</button></div>';
+  }else{
+   var m=null,det=null,doc=null;
+   for(var i2=0;i2<S.p.length;i2++){
+    var x=S.p[i2];
+    if(x.r==='m'&&x.al)m=x;
+    if(x.r==='de'&&x.al)det=x;
+    if(x.r==='do'&&x.al)doc=x;
+   }
+   var detHtml='';
+   if(det){
+    if(S.n.de>0){
+     var dp=P(S.n.de),bad=dp&&dp.r&&R[dp.r].s==='k';
+     detHtml='<span class="bd">#'+dp.id+' '+esc(dp.n)+'</span> <span class="bd '+(bad?'ki':'al')+'">'+(bad?'❌ 壞人(殺手)':'✅ 好人')+'</span> <span class="h">(已鎖定)</span>';
+    }else detHtml='<select data-n="de">'+optsA('選擇查驗對象',0,0)+'</select>';
+   }else detHtml='<span class="h">沒有存活偵探</span>';
+
+   var dm=S.n.dm||'none',docHtml='';
+   if(doc){
+    docHtml='<select data-n="dm">'+
+    '<option value="none"'+(dm==='none'?' selected':'')+'>不用藥／不驗屍</option>'+
+    '<option value="save"'+(dm==='save'?' selected':'')+(S.du?' disabled':'')+'>用藥救人'+(S.du?'（已用完）':'（限一次）')+'</option>'+
+    '<option value="exam"'+(dm==='exam'?' selected':'')+'>驗屍（查被殺者）</option></select> ';
+    if(dm==='save'){
+     docHtml+=S.du?'<span class="bd ki">用藥已用完</span>':'<select data-n="dt">'+optsA('選擇保護對象',0,S.n.dt)+'</select>';
+    }else if(dm==='exam'){
+     var ko=optsK('選擇被殺害死者',S.n.dt);
+     docHtml+=ko?'<select data-n="dt">'+ko+'</select>':'<span class="bd ki">目前沒有被殺害死者</span>';
+    }
+    docHtml+=' <button class="sm" data-a="resetDoc">重置用藥</button>';
+   }else docHtml='<span class="h">沒有存活醫生</span>';
+   var exr='';
+   if(dm==='exam'&&S.n.dt>0){
+    var ep=P(S.n.dt);
+    if(ep&&ep.r)exr='<div class="r2">🩺 驗屍結果：#'+ep.id+' '+esc(ep.n)+' 的身份為 <b>'+R[ep.r].e+' '+R[ep.r].n+'</b></div>';
+   }
+   var dbl=S.md>0?'<div class="r2">🛡️ 目前市長替身：#'+S.md+' '+esc(P(S.md)?P(S.md).n:'')+(P(S.md)&&P(S.md).al?'（生效中）':'（已失效）')+'</div>':'';
+   h+='<div class="p"><h3>🌙 第'+S.d+'輪夜晚行動</h3>'+dbl+
+   '<div class="r2">1. 市長替身（第一晚）：'+(S.d===1&&m?'<select data-n="md">'+optsA('選擇替身',m.id,S.md)+'</select>':'<span class="h">'+(S.d!==1?'非第一晚':'沒有存活市長')+'</span>')+'</div>'+
+   '<div class="r2">2. 殺手目標：<select data-n="k"><option value="0"'+(S.n.k===0?' selected':'')+'>今晚不殺</option>'+optsA('',0,S.n.k)+'</select></div>'+
+   '<div class="r2">3. 偵探查驗：'+detHtml+'</div>'+
+   '<div class="r2">4. 醫生：'+docHtml+'</div>'+exr+
+   '<button class="g" data-a="resNight" style="margin-top:6px">🌅 結算夜晚</button></div>';
+  }
+ }else{
+  if(S.dr){
+   h+='<div class="p"><div class="an">'+S.ann+'</div>';
+   if(S.d<5)h+='<button class="b" data-a="toNight">🌙 進入夜晚（第'+(S.d+1)+'輪）</button>';
+   else h+='<button class="b" data-a="restart">🔄 第5輪已結束，重新開始</button>';
+   h+='</div>';
+   if(S.gv&&S.go){
+    var ow=P(S.go);
+    if(ow&&!ow.al&&ow.s==='ex')
+     h+='<div class="p"><h3>🔁 手槍移交（原持槍者已被逐出）</h3><div class="r2">'+
+     '<select id="gTr">'+optsA('選擇新持槍者')+'</select>'+
+     '<button class="b sm" data-a="transferGun">移交手槍</button></div></div>';
+   }
+  }else{
+   var m2=null,kl=null;
+   for(var i3=0;i3<S.p.length;i3++){
+    if(S.p[i3].r==='m'&&S.p[i3].al)m2=S.p[i3];
+    if(S.p[i3].r==='kl'&&S.p[i3].al)kl=S.p[i3];
+   }
+   var ow2=S.gv&&S.go?P(S.go):null;
+   var canSh=S.gv&&ow2&&ow2.al&&S.bul>0;
+   var canTr=S.gv&&ow2&&!ow2.al&&ow2.s==='ex';
+   var gi='';
+   if(!S.gv||!ow2)gi='❌ 手槍無效／已失效';
+   else gi='🔫 #'+ow2.id+' '+esc(ow2.n)+(ow2.al?'（存活中不可移交；剩'+S.bul+'發）':'（已被逐出可移交；剩'+S.bul+'發）');
+
+   h+='<div class="p"><h3>⚡ 第'+S.d+'輪白天特殊行動</h3>'+
+   '<div class="r2">🏛️ 市長打斷：'+
+   (m2&&!S.mb?'<select id="mTar">'+optsA('選擇玩家')+'</select><button class="sm" data-a="mayorBreak">打斷發言</button>':'<span class="h">'+(m2?'本輪已使用':'沒有存活市長')+'</span>')+
+   '<button class="sm" data-a="resetMayor">重置</button></div>'+
+   '<div class="r2">👑 殺手領袖強殺：'+
+   (kl&&!S.lu?'<select id="lTar">'+optsA('選擇目標',kl.id)+'</select><button class="r sm" data-a="strongKill">強殺</button>':'<span class="h">'+(kl?'本局已使用':'沒有存活領袖')+'</span>')+'</div>'+
+   '<div class="r2">'+gi+'</div>';
+   if(canSh)h+='<div class="r2">🔫 開槍（剩'+S.bul+'發）：<select id="gTar">'+optsA('選擇目標',ow2.id)+'</select><button class="r sm" data-a="shootGun">開槍</button></div>';
+   else h+='<div class="r2">🔫 開槍：<span class="h">'+(ow2&&!ow2.al?'持槍者已出局，無法開槍。':(S.bul<=0?'子彈已用完。':'手槍已失效。'))+'</span></div>';
+   if(canTr)h+='<div class="r2">🔁 手槍移交：<select id="gTr">'+optsA('選擇新持槍者')+'</select><button class="b sm" data-a="transferGun">移交</button></div>';
+   else if(ow2&&ow2.al)h+='<div class="r2">🔁 手槍移交：<span class="h">持槍者存活中，只有被逐出後才可移交。</span></div>';
+   else if(ow2&&!ow2.al&&ow2.s==='ki')h+='<div class="r2">🔁 手槍移交：<span class="h">持槍者被殺害，手槍已失效，不能移交。</span></div>';
+   if(S.ev.length)h+='<div class="an"><b>⚡ 白天事件</b>\n'+S.ev.join('\n')+'</div>';
+   h+='</div>';
+
+   var a=alive();
+   h+='<div class="p"><h3>☀️ 白天投票'+(S.pkl?'（PK重投：只可投平票者）':'')+'</h3>'+
+   '<p class="h">存活玩家投票；可投自己、殺手可自刀。結算後最高票自動逐出。</p>';
+   if(S.ann)h+='<div class="an">'+S.ann+'</div>';
+   if(!a.length)h+='<p class="h">沒有存活玩家。</p>';
+   else{
+    for(var vi=0;vi<a.length;vi++){
+     var v=a[vi],cur=S.v[v.id]||0,cw=(S.w[v.id]!==undefined&&S.w[v.id]!==null)?S.w[v.id]:1;
+     var pool=a;
+     if(S.pkl){pool=[];for(var pi=0;pi<a.length;pi++)if(S.pkl.indexOf(a[pi].id)!==-1)pool.push(a[pi]);}
+     var vo='<option value="0">未投</option>';
+     for(var ti4=0;ti4<pool.length;ti4++){
+      var t=pool[ti4];
+      vo+='<option value="'+t.id+'"'+(cur===t.id?' selected':'')+'>#'+t.id+' '+esc(t.n)+(t.id===v.id?'(自己)':'')+'</option>';
+     }
+     h+='<div class="r2"><span style="flex:1;min-width:60px">#'+v.id+' '+esc(v.n)+'</span>'+
+     '<select data-vote="'+v.id+'">'+vo+'</select>'+
+     '<select data-weight="'+v.id+'"><option value="0.5"'+(cw===0.5?' selected':'')+'>0.5</option><option value="1"'+(cw===1?' selected':'')+'>1</option><option value="1.5"'+(cw===1.5?' selected':'')+'>1.5</option></select></div>';
+    }
+   }
+   h+='<div class="row" style="margin-top:6px">'+
+   '<button class="g" data-a="settleDay">📊 結算投票並自動逐出</button>'+
+   '<button class="r" data-a="resetVote">🔄 重置票數</button>'+
+   (S.pkl?'<button data-a="pkNoExile">⚖️ 平票不逐出</button>':'')+'</div>';
+   if(S.vres)h+='<div class="an" style="margin-top:6px">'+S.vres+'</div>';
+   h+='</div>';
+  }
+ }
+
+ if(S.log.length){
+  h+='<div class="p"><h3>📜 公告與事件日誌</h3>';
+  for(var li=0;li<S.log.length;li++)h+='<div style="border-bottom:1px solid #ddd;padding:2px 0">'+esc(S.log[li])+'</div>';
+  h+='</div>';
+ }
+ return h;
+}
+
+function renderPlayer(){
+ var h='<div class="p"><h3>🎭 玩家視角（只看自己身份）</h3><p class="h">點選你的座位查看身份。</p><div class="seats">';
+ for(var i=0;i<S.p.length;i++){
+  var p=S.p[i];
+  h+='<button class="st'+(S.sel===p.id?' s':'')+'" data-a="seat" data-v="'+p.id+'"><b>#'+p.id+'</b><span>'+esc(p.n)+'</span>'+(p.al?'':'<span>'+(p.s==='ki'?'💀':'⛔')+'</span>')+'</button>';
+ }
+ h+='</div>';
+ if(S.sel>0){
+  var pl=P(S.sel),r=pl&&pl.r?R[pl.r]:null;
+  if(r){
+   h+='<div class="p" style="margin-top:8px;text-align:center;border:2px solid '+(r.s==='k'?'#c0392b':'#2d6cbf')+'">'+
+   '<div style="font-size:38px">'+r.e+'</div><div style="font-size:20px;font-weight:900">'+r.n+'</div>'+
+   '<div style="font-weight:700;color:'+(r.s==='k'?'#c0392b':'#2d6cbf')+'">'+(r.s==='k'?'🔴 殺手方':'🔵 市長方')+'</div>'+
+   '<div style="margin-top:6px;color:#888">'+r.d+'</div>'+
+   (pl.al?'<div style="color:#2e7d32;font-weight:700;margin-top:6px">狀態：存活</div>':'<div style="color:#c0392b;font-weight:700;margin-top:6px">狀態：'+(pl.s==='ki'?'💀 已被殺害':'⛔ 已被逐出')+'</div>')+
+   '</div>';
+  }else h+='<div class="p">此座位尚未分配身份。</div>';
+ }
+ if(S.ph==='n'&&S.ann)h+='<div class="p"><div class="an">'+S.ann+'</div></div>';
+ if(S.ph==='d'&&S.ann)h+='<div class="p"><div class="an">'+S.ann+'</div></div>';
+ h+='</div>';
+ return h;
+}
+
+function render(){
+ document.body.className=S.ph==='n'?'n':'';
+ var tag=document.getElementById('ptag');
+ if(tag)tag.textContent=S.ph==='n'?'🌙 夜晚':'☀️ 白天';
+ var bh=document.getElementById('bh'),bp=document.getElementById('bp'),br=document.getElementById('br');
+ if(bh)bh.className=S.mode==='h'?'b':'';
+ if(bp)bp.className=S.mode==='p'?'b':'';
+ if(br)br.className=S.mode==='r'?'b':'';
+ var app=document.getElementById('app');if(!app)return;
+ if(S.mode==='r')app.innerHTML=renderRules();
+ else app.innerHTML=S.mode==='h'?renderHost():renderPlayer();
+ if(S.mode==='h')updT();
+}
+
+document.addEventListener('click',function(e){
+ var el=e.target;
+ while(el&&el!==document&&!el.getAttribute('data-a'))el=el.parentNode;
+ if(!el||el===document)return;
+ var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),idx=el.getAttribute('data-i');
+ if(a==='mode'){S.mode=v;render();}
+ else if(a==='deal'){S.deal=v;render();}
+ else if(a==='randDeal')randDeal();
+ else if(a==='startFresh')startFresh();
+ else if(a==='restart')restart();
+ else if(a==='toDay')toDay();
+ else if(a==='toNight')toNight();
+ else if(a==='resNight')resNight();
+ else if(a==='settleDay')settleDay();
+ else if(a==='seat'){S.sel=parseInt(v,10);render();}
+ else if(a==='kill'){var p=P(parseInt(v,10));if(p&&p.al){var x=kill(p.id);S.ev.push('💀 #'+p.id+' '+esc(p.n)+' 被殺害。'+x);render();}}
+ else if(a==='exile'){var p2=P(parseInt(v,10));if(p2&&p2.al){var x2=exile(p2.id);S.ev.push('⛔ #'+p2.id+' '+esc(p2.n)+' 被逐出。'+x2);render();}}
+ else if(a==='revive'){var p3=P(parseInt(v,10));if(p3){p3.al=1;p3.s='al';S.ev.push('↩️ #'+p3.id+' 復活。');render();}}
+ else if(a==='tStart')startT();
+ else if(a==='tPause')pauseT();
+ else if(a==='tReset')resetT();
+ else if(a==='tRec')recT();
+ else if(a==='tNext')nextT();
+ else if(a==='tSet')setDur(parseInt(v,10));
+ else if(a==='tCus'){var c=document.getElementById('tCus'),n=c?parseInt(c.value,10):60;if(!n||n<5)n=5;if(n>600)n=600;setDur(n);}
+ else if(a==='adj')adjT(parseInt(idx,10),parseInt(v,10));
+ else if(a==='wCalc')calcW();
+ else if(a==='wApply')applyW();
+ else if(a==='wClear')clearT();
+ else if(a==='voteReset')resetVote();
+ else if(a==='pkNoExile')pkNoExile();
+ else if(a==='mayorBreak')mayorBreak();
+ else if(a==='resetMayor')resetMayor();
+ else if(a==='resetDoc'){S.du=0;S.ev.push('已重置醫生用藥。');render();}
+ else if(a==='shootGun')shootGun();
+ else if(a==='transferGun')transferGun();
+ else if(a==='strongKill')strongKill();
+});
+document.addEventListener('change',function(e){
+ var el=e.target;if(!el||!el.getAttribute)return;
+ var rid=el.getAttribute('data-role');
+ if(rid){setRole(parseInt(rid,10),el.value);return;}
+ var vid=el.getAttribute('data-vote');
+ if(vid){S.v[vid]=parseInt(el.value,10)||0;return;}
+ var wid=el.getAttribute('data-weight');
+ if(wid){S.w[wid]=parseFloat(el.value);return;}
+ if(el.id==='tPl'){S.timerP=parseInt(el.value,10)||0;updT();return;}
+ var nk=el.getAttribute('data-n');
+ if(nk){
+  if(nk==='dm'){S.n.dm=el.value;S.n.dt=0;render();return;}
+  if(nk==='de'){
+   if(S.n.de>0||S.n.dl)return;
+   var d=parseInt(el.value,10)||0;
+   if(d>0){S.n.de=d;S.n.dl=1;}
+   render();return;
+  }
+  if(nk==='md'){S.md=parseInt(el.value,10)||0;render();return;}
+  S.n[nk]=parseInt(el.value,10)||0;render();return;
+ }
+});
+document.addEventListener('input',function(e){
+ var el=e.target;if(!el||!el.getAttribute)return;
+ var nid=el.getAttribute('data-name');
+ if(nid){var p=P(parseInt(nid,10));if(p)p.n=el.value;}
+});
+S.timerP=0;
+setDur(180);
+render();
+</script>
+</body>
+</html>
